@@ -15,6 +15,7 @@ import { AppText } from '../components/AppText';
 import { CameraPermissionGate } from '../components/CameraPermissionGate';
 import { CaptureButton } from '../components/CaptureButton';
 import { CategoryPicker } from '../components/CategoryPicker';
+import { ResultStatusOverlay } from '../components/ResultStatusOverlay';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { WardrobeItemForm } from '../components/WardrobeItemForm';
 import { RootStackParamList } from '../navigation/types';
@@ -28,7 +29,7 @@ import { reportError } from '../utils/reportError';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'AddItem'>;
 
-type Step = 'camera' | 'tagging' | 'notClothing' | 'review';
+type Step = 'camera' | 'tagging' | 'notClothing' | 'error' | 'review';
 
 export function AddItemScreen() {
   const navigation = useNavigation<Nav>();
@@ -41,6 +42,7 @@ export function AddItemScreen() {
   const [name, setName] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
   const cameraRef = useRef<CameraView>(null);
 
   async function handleCapture() {
@@ -67,7 +69,8 @@ export function AddItemScreen() {
       setStep('review');
     } catch (e) {
       reportError('Capture/tag failed', e);
-      setStep('camera');
+      setErrorMessage(e instanceof Error ? e.message : 'Something went wrong.');
+      setStep('error');
     } finally {
       setCapturing(false);
     }
@@ -108,6 +111,23 @@ export function AddItemScreen() {
         <View style={styles.loadingBox}>
           <ActivityIndicator color={Colors.accent} size="large" />
           <AppText style={styles.loadingText}>Identifying item...</AppText>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (step === 'error') {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.loadingBox}>
+          <ResultStatusOverlay status="error" error={errorMessage} loadingText="" />
+          <TouchableOpacity
+            style={styles.permissionBtn}
+            onPress={() => setStep('camera')}
+            accessibilityRole="button"
+          >
+            <AppText style={styles.permissionBtnText}>Retake Photo</AppText>
+          </TouchableOpacity>
         </View>
       </SafeAreaView>
     );

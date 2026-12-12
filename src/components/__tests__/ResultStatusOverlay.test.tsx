@@ -17,8 +17,8 @@ describe('ResultStatusOverlay', () => {
     expect(screen.getByText('Cloudflare AI error 503')).toBeTruthy();
   });
 
-  it('shows connection hint on error', () => {
-    render(<ResultStatusOverlay status="error" loadingText="Loading..." />);
-    expect(screen.getByText('Check your connection and try again')).toBeTruthy();
+  it('does not show a fixed connection hint on error', () => {
+    render(<ResultStatusOverlay status="error" error="Too many checks right now." loadingText="Loading..." />);
+    expect(screen.queryByText('Check your connection and try again')).toBeNull();
   });
 });

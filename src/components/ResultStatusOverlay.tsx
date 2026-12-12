@@ -30,7 +30,6 @@ export function ResultStatusOverlay({ status, error, loadingText }: Props) {
       <AppText style={styles.errorIcon}>[ERROR]</AppText>
       <AppText style={styles.errorTitle}>Analysis failed</AppText>
       <AppText style={styles.errorMessage}>{error}</AppText>
-      <AppText style={styles.errorHint}>Check your connection and try again</AppText>
     </View>
   );
 }
@@ -60,11 +59,5 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     textAlign: 'center',
     fontSize: 14,
-  },
-  errorHint: {
-    color: Colors.textDisabled,
-    fontSize: 13,
-    textAlign: 'center',
-    marginTop: Spacing.sm,
   },
 });

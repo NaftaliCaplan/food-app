@@ -66,6 +66,8 @@ export async function callVisionProxy(
       max_tokens: maxTokens,
       ...(modelOverride ? { model: modelOverride } : {}),
     }),
+  }).catch(() => {
+    throw new Error('Check your connection and try again.');
   });
 
   if (!response.ok) {

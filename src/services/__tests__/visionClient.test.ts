@@ -24,6 +24,12 @@ describe('callVisionProxy error messages', () => {
     expect(err.message).toBe('The analysis service is unavailable right now. Try again shortly.');
   });
 
+  it('asks the user to check their connection when the request never completes', async () => {
+    global.fetch = jest.fn().mockRejectedValue(new TypeError('Network request failed')) as unknown as typeof fetch;
+    const err = await callVisionProxy('abc', 'prompt').catch(e => e) as Error;
+    expect(err.message).toBe('Check your connection and try again.');
+  });
+
   it('falls back to a generic message for other statuses', async () => {
     mockFetchStatus(401);
     const err = (await callVisionProxy('abc', 'prompt').catch(e => e)) as AiProxyError;
