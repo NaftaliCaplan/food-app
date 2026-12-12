@@ -33,6 +33,10 @@ export function ResultsScreen() {
       )}
 
       {status === 'success' && (
+        <AppText style={styles.disclaimer}>AI estimate, not a safety test. When in doubt, throw it out.</AppText>
+      )}
+
+      {status === 'success' && (
         <CheckAnotherButton onPress={() => navigation.navigate('FoodChecker')} />
       )}
     </PhotoResultLayout>
@@ -44,5 +48,10 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     fontSize: 13,
     textTransform: 'capitalize',
+  },
+  disclaimer: {
+    color: Colors.textDisabled,
+    fontSize: 12,
+    textAlign: 'center',
   },
 });
