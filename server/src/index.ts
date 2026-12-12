@@ -29,6 +29,13 @@ const MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
 // response regardless of what it passes.
 const MAX_TOKENS_CEILING = 600;
 
+// Real app payloads are ~0.5-1 MB (photos are downsized to 1600px JPEG before
+// upload), so this leaves roughly 2x headroom without letting a caller push
+// arbitrarily large bodies through a paid model call.
+const MAX_BODY_BYTES = 2_000_000;
+
+const IMAGE_DATA_URL = /^data:image\/(jpeg|png|webp);base64,/;
+
 // Fixed-window per-IP cap — a cost backstop, not a precise rate limiter.
 // KV reads/writes aren't atomic, so concurrent bursts from the same IP can
 // overshoot slightly; that's an acceptable tradeoff for "stop one bad actor
@@ -103,7 +110,12 @@ interface VisionRequestBody {
 function isValidBody(value: unknown): value is VisionRequestBody {
   if (!value || typeof value !== 'object') return false;
   const body = value as Record<string, unknown>;
-  return Array.isArray(body.messages) && body.messages.length > 0;
+  if (!Array.isArray(body.messages) || body.messages.length === 0) return false;
+  return (body.messages as VisionMessage[]).every(
+    m =>
+      Array.isArray(m?.content) &&
+      m.content.every(c => c.type !== 'image_url' || IMAGE_DATA_URL.test(c.image_url?.url ?? '')),
+  );
 }
 
 export default {
@@ -130,15 +142,23 @@ export default {
       return json({ error: 'Rate limit exceeded, try again later' }, 429);
     }
 
+    if (Number(request.headers.get('Content-Length') ?? '0') > MAX_BODY_BYTES) {
+      return json({ error: 'Request body too large' }, 413);
+    }
+
     let body: unknown;
     try {
-      body = await request.json();
+      const text = await request.text();
+      if (text.length > MAX_BODY_BYTES) {
+        return json({ error: 'Request body too large' }, 413);
+      }
+      body = JSON.parse(text);
     } catch {
       return json({ error: 'Invalid JSON body' }, 400);
     }
 
     if (!isValidBody(body)) {
-      return json({ error: 'Expected a non-empty "messages" array' }, 400);
+      return json({ error: 'Expected a non-empty "messages" array with valid image data URLs' }, 400);
     }
 
     const maxTokens = Math.min(body.max_tokens ?? 400, MAX_TOKENS_CEILING);
