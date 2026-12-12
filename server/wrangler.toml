@@ -16,3 +16,11 @@ binding = "AI"
 [[kv_namespaces]]
 binding = "RATE_LIMIT"
 id = "768de8021b4047cba2f743bc962e4dd3"
+
+# Stores console.log output (the hashed-IP rate_limited events) for a few
+# days. Per-request invocation logs stay off so request metadata isn't kept.
+[observability]
+enabled = true
+
+[observability.logs]
+invocation_logs = false

@@ -55,6 +55,15 @@ interface Env {
   RATE_LIMIT: KVNamespace;
   APP_SHARED_SECRET: string;
   TEST_SHARED_SECRET?: string;
+  IP_HASH_SALT?: string;
+}
+
+// Salted so the tag can't be reversed by hashing all ~4B IPv4 addresses;
+// still stable within a deployment, so repeat 429s from one caller group up.
+async function ipTag(ip: string, salt: string | undefined): Promise<string | undefined> {
+  if (!salt) return undefined;
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${ip}`));
+  return [...new Uint8Array(digest).slice(0, 6)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
 const CORS_HEADERS = {
@@ -139,6 +148,14 @@ export default {
     const limit = isTestClient ? TEST_RATE_LIMIT_MAX : RATE_LIMIT_MAX;
     const withinLimit = await checkRateLimit(ip, env.RATE_LIMIT, limit, isTestClient ? 'rl-test' : 'rl');
     if (!withinLimit) {
+      // Structured so 429s can be counted per IP when deciding whether the cap
+      // is locking out real users (shared carrier NAT) or stopping abuse.
+      console.log(JSON.stringify({
+        event: 'rate_limited',
+        ipTag: await ipTag(ip, env.IP_HASH_SALT),
+        client: isTestClient ? 'test' : 'app',
+        limit,
+      }));
       return json({ error: 'Rate limit exceeded, try again later' }, 429);
     }
 

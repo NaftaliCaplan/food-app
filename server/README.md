@@ -21,6 +21,12 @@ Set the shared secret (pick any long random string — this is what the app will
 npx wrangler secret put APP_SHARED_SECRET
 ```
 
+Set a salt for hashing IPs in rate-limit logs (any long random string, never shared with the app). Without it, 429 logs still record the event but omit the IP tag:
+
+```sh
+npx wrangler secret put IP_HASH_SALT
+```
+
 ## Local development
 
 ```sh
