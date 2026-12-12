@@ -3,8 +3,39 @@
 // the batch-testing harness (testing/) can import it directly in plain Node.
 // foodCheckerService.ts's analyzeFood() is the only thing that still needs
 // the RN-specific photoToBase64 step; everything here runs anywhere.
-import { AnalysisResult } from '../types/analysis';
+import { AnalysisResult, RipenessState } from '../types/analysis';
 import { parseLLMResponse, labelForState } from '../utils/parseLLMResponse';
+
+const RIPENESS_STATES = new Set<RipenessState>([
+  'ripe', 'unripe', 'overripe', 'almost_ready', 'use_soon', 'raw',
+  'rare', 'medium-rare', 'medium', 'well-done', 'unknown',
+]);
+
+function cleanText(value: unknown, maxLength: number): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim().slice(0, maxLength);
+  return trimmed || undefined;
+}
+
+// Model output is untrusted: an off-list state would reach the result card's
+// per-state color/icon lookups, and a non-string cue would crash rendering.
+function sanitizeAnalysis(result: AnalysisResult): AnalysisResult {
+  const stateIsValid = RIPENESS_STATES.has(result.state);
+  const state = stateIsValid ? result.state : 'unknown';
+  const modelLabel = stateIsValid ? cleanText(result.stateLabel, 40) : undefined;
+  return {
+    ...result,
+    state,
+    stateLabel: modelLabel ?? labelForState(state),
+    visualCues: Array.isArray(result.visualCues)
+      ? result.visualCues
+          .map(c => cleanText(c, 200))
+          .filter((c): c is string => c !== undefined)
+      : [],
+    recommendation: cleanText(result.recommendation, 400) ?? '',
+    observedFood: cleanText(result.observedFood, 300),
+  };
+}
 
 // Model always over-reports confidence — apply a realistic correction
 function adjustConfidence(modelConfidence: number, imageSizeBytes: number): number {
@@ -104,16 +135,15 @@ export function parseAnalyzeFoodResponse(
       : true;
     const rawConfidence = typeof obj.confidencePercent === 'number' ? obj.confidencePercent : 50;
     const confidencePercent = adjustConfidence(rawConfidence, size);
-    const state = obj.state as AnalysisResult['state'];
-    return {
-      state,
-      stateLabel: typeof obj.stateLabel === 'string' ? obj.stateLabel : labelForState(state),
+    return sanitizeAnalysis({
+      state: obj.state as AnalysisResult['state'],
+      stateLabel: typeof obj.stateLabel === 'string' ? obj.stateLabel : '',
       confidencePercent,
       visualCues: Array.isArray(obj.visualCues) ? obj.visualCues : [],
       recommendation: typeof obj.recommendation === 'string' ? obj.recommendation : '',
       observedFood: observedFood || undefined,
       labelMatch,
-    };
+    });
   }
   // Fallback: parse as string. parseLLMResponse() only receives raw text, not
   // foodLabel or size, so it can extract observedFood/confidencePercent but
@@ -128,9 +158,9 @@ export function parseAnalyzeFoodResponse(
   const labelMatch = fallbackResult.observedFood
     ? foodLabelMatchesObserved(foodLabel, fallbackResult.observedFood)
     : true;
-  return {
+  return sanitizeAnalysis({
     ...fallbackResult,
     confidencePercent: adjustConfidence(fallbackResult.confidencePercent, size),
     labelMatch,
-  };
+  });
 }

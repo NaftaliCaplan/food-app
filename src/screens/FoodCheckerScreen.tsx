@@ -62,6 +62,7 @@ export function FoodCheckerScreen() {
             value={foodLabel}
             onChangeText={setFoodLabel}
             placeholder="e.g. avocado, steak, banana..."
+            maxLength={60}
             testID="food-label-input"
             accessibilityLabel="What are you checking?"
           />
