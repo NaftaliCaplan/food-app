@@ -13,6 +13,23 @@
 const PROXY_URL = process.env.EXPO_PUBLIC_PROXY_URL;
 const APP_SHARED_SECRET = process.env.EXPO_PUBLIC_APP_SHARED_SECRET;
 
+export class AiProxyError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly detail: string,
+  ) {
+    super(message);
+    this.name = 'AiProxyError';
+  }
+}
+
+function userMessageForStatus(status: number): string {
+  if (status === 429) return 'Too many checks right now. Try again in a few minutes.';
+  if (status >= 500) return 'The analysis service is unavailable right now. Try again shortly.';
+  return 'Analysis failed. Try again.';
+}
+
 export async function callVisionProxy(
   base64: string,
   promptText: string,
@@ -52,8 +69,8 @@ export async function callVisionProxy(
   });
 
   if (!response.ok) {
-    const errText = await response.text();
-    throw new Error(`AI proxy error ${response.status}: ${errText}`);
+    const detail = await response.text();
+    throw new AiProxyError(userMessageForStatus(response.status), response.status, detail);
   }
 
   const json = await response.json() as { result?: { response?: unknown } };

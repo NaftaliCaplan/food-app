@@ -77,6 +77,6 @@ describe('checkLight', () => {
 
   it('throws on a non-OK HTTP response', async () => {
     mockFetch.mockResolvedValue(makeResponse('Unauthorized', false, 401));
-    await expect(checkLight('file://test.jpg')).rejects.toThrow('AI proxy error 401');
+    await expect(checkLight('file://test.jpg')).rejects.toThrow('Analysis failed. Try again.');
   });
 });

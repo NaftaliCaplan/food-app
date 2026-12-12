@@ -179,7 +179,7 @@ describe('checkSelfieOutfit', () => {
 
   it('throws on a non-OK HTTP response', async () => {
     mockFetch.mockResolvedValue(makeResponse('Unauthorized', false, 401));
-    await expect(checkSelfieOutfit('file://test.jpg')).rejects.toThrow('AI proxy error 401');
+    await expect(checkSelfieOutfit('file://test.jpg')).rejects.toThrow('Analysis failed. Try again.');
   });
 
   it('applies undertone personalization when a profile is passed, favoring a flattering color', async () => {

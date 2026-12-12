@@ -116,7 +116,7 @@ describe('analyzeFood', () => {
 
   it('throws on a non-OK HTTP response', async () => {
     mockFetch.mockResolvedValue(makeResponse('Unauthorized', false, 401));
-    await expect(analyzeFood('file://test.jpg', 'banana')).rejects.toThrow('AI proxy error 401');
+    await expect(analyzeFood('file://test.jpg', 'banana')).rejects.toThrow('Analysis failed. Try again.');
   });
 
   describe('label/observed-food mismatch detection', () => {
