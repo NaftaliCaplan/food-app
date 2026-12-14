@@ -131,3 +131,27 @@ describe('useVolumeShutter', () => {
     });
   });
 });
+
+// Expo Go has no custom native modules. Before this was optional, importing
+// the module threw and the whole app failed to launch there.
+describe('when the native module is missing (Expo Go)', () => {
+  it('imports without throwing, reports unavailable, and the hook no-ops', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const react = require('react');
+    jest.isolateModules(() => {
+      // Same React as renderHook, or hooks see two copies and fail.
+      jest.doMock('react', () => react);
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const core = require('expo-modules-core');
+      jest.spyOn(core, 'requireOptionalNativeModule').mockReturnValue(null);
+      jest.spyOn(core, 'requireNativeModule').mockImplementation(() => {
+        throw new Error("Cannot find native module 'VolumeShutter'");
+      });
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const mod = require('../index') as typeof import('../index');
+      expect(mod.isVolumeShutterAvailable()).toBe(false);
+      const { unmount } = renderHook(() => mod.useVolumeShutter(jest.fn(), true));
+      unmount();
+    });
+  });
+});

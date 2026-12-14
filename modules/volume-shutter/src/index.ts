@@ -1,7 +1,10 @@
-import { requireNativeModule } from 'expo-modules-core';
+import { requireOptionalNativeModule } from 'expo-modules-core';
 import { useEffect, useRef } from 'react';
 
-const VolumeShutterNative = requireNativeModule('VolumeShutter');
+// Optional because Expo Go doesn't bundle custom native modules: a hard
+// requireNativeModule() throws at import there and the app can't launch.
+// When the module is missing, the hook is a no-op and tap-to-capture remains.
+const VolumeShutterNative = requireOptionalNativeModule('VolumeShutter');
 
 // True only on iOS 17.2+/all supported Android versions — false on older
 // iOS, where the native module no-ops startListening/stopListening and
@@ -10,7 +13,7 @@ const VolumeShutterNative = requireNativeModule('VolumeShutter');
 // already the correct behavior (falls back to the existing tap-to-capture
 // button, which every camera screen already has regardless).
 export function isVolumeShutterAvailable(): boolean {
-  return VolumeShutterNative.isAvailable();
+  return VolumeShutterNative?.isAvailable() ?? false;
 }
 
 // The native module is a single global on/off switch (one shared capture
@@ -42,14 +45,15 @@ export function useVolumeShutter(onCapture: () => void, enabled: boolean): void 
   onCaptureRef.current = onCapture;
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !VolumeShutterNative) return;
+    const native = VolumeShutterNative;
 
     const callback = () => onCaptureRef.current();
     activeCallbacks.add(callback);
     activeCount += 1;
     if (activeCount === 1) {
-      VolumeShutterNative.startListening();
-      nativeSubscription = VolumeShutterNative.addListener('onShutterPress', () => {
+      native.startListening();
+      nativeSubscription = native.addListener('onShutterPress', () => {
         activeCallbacks.forEach(cb => cb());
       });
     }
@@ -60,7 +64,7 @@ export function useVolumeShutter(onCapture: () => void, enabled: boolean): void 
       if (activeCount === 0) {
         nativeSubscription?.remove();
         nativeSubscription = null;
-        VolumeShutterNative.stopListening();
+        native.stopListening();
       }
     };
   }, [enabled]);
