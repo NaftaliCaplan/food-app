@@ -45,7 +45,7 @@
     "web": "expo start --web",
     "test": "jest",
     "test:watch": "jest --watch",
-    "lint": "expo lint"
+    "lint": "expo lint src modules App.tsx index.ts"
   },
   "jest": {
     "preset": "jest-expo",

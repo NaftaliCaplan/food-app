@@ -1,5 +1,5 @@
 import { requireOptionalNativeModule } from 'expo-modules-core';
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 
 // Optional because Expo Go doesn't bundle custom native modules: a hard
 // requireNativeModule() throws at import there and the app can't launch.
@@ -37,18 +37,17 @@ const activeCallbacks = new Set<() => void>();
 // since a backgrounded-but-still-mounted screen staying "enabled" is exactly
 // how a hidden screen can ghost-capture on a volume press meant for the
 // screen actually on top. See docs/AUDIT-2026-11-15.md's Critical #1 — this
-// was a real bug, not a hypothetical. onCapture is read from a ref so it can
-// change every render without needing to restart the native listener (and
-// without an exhaustive-deps lint violation).
+// was a real bug, not a hypothetical. onCapture is wrapped in useEffectEvent
+// so the listener always calls the latest one without restarting the native
+// listener every render.
 export function useVolumeShutter(onCapture: () => void, enabled: boolean): void {
-  const onCaptureRef = useRef(onCapture);
-  onCaptureRef.current = onCapture;
+  const onShutter = useEffectEvent(onCapture);
 
   useEffect(() => {
     if (!enabled || !VolumeShutterNative) return;
     const native = VolumeShutterNative;
 
-    const callback = () => onCaptureRef.current();
+    const callback = () => onShutter();
     activeCallbacks.add(callback);
     activeCount += 1;
     if (activeCount === 1) {
